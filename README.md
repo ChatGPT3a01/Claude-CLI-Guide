@@ -2,6 +2,10 @@
 
 從零開始學習 Claude CLI 命令列工具的完整教學課程。
 
+## 線上簡報
+
+**[點此開始學習 (GitHub Pages)](https://chatgpt3a01.github.io/Claude-CLI-Guide/簡報/)**
+
 ## 課程內容
 
 本課程包含 11 個 Part，涵蓋從 API 申請到進階應用的完整學習路徑：
