@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Part 10 - 最佳實踐與技巧</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft JhengHei', 'Segoe UI', Arial, sans-serif; background: linear-gradient(135deg, #059669 0%, #10B981 100%); min-height: 100vh; overflow: hidden; }
+        .nav-bar { position: fixed; top: 0; left: 0; right: 0; height: 60px; background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(12px); display: flex; justify-content: space-between; align-items: center; padding: 0 30px; z-index: 10000; }
+        .nav-btn { background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.4); color: white; padding: 8px 20px; border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: 600; text-decoration: none; }
+        .nav-title { font-size: 20px; font-weight: 700; color: #fff; }
+        .nav-buttons { display: flex; gap: 12px; }
+        .nav-arrow { position: fixed; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.25); color: white; width: 60px; height: 60px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.4); font-size: 24px; cursor: pointer; z-index: 9000; display: flex; align-items: center; justify-content: center; }
+        .prev-arrow { left: 30px; } .next-arrow { right: 30px; }
+        .slide { position: absolute; top: 60px; left: 0; width: 100%; height: calc(100vh - 60px); display: none; align-items: center; justify-content: center; padding: 40px; opacity: 0; transition: opacity 0.4s; }
+        .slide.active { display: flex; opacity: 1; }
+        .content-card { background: rgba(255, 255, 255, 0.98); border-radius: 24px; padding: 50px; max-width: 1200px; width: 95%; max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); }
+        h1 { color: #059669; font-size: 48px; margin-bottom: 20px; text-align: center; }
+        h2 { color: #047857; font-size: 32px; margin-bottom: 25px; border-bottom: 3px solid #059669; padding-bottom: 10px; }
+        h3 { color: #059669; font-size: 22px; margin: 20px 0 12px 0; }
+        p, li { font-size: 18px; line-height: 1.8; color: #444; margin-bottom: 10px; }
+        .highlight { background: linear-gradient(120deg, #059669, #10B981); padding: 3px 10px; border-radius: 5px; color: white; font-weight: bold; }
+        .box { padding: 20px; border-radius: 12px; margin: 20px 0; border-left: 5px solid; }
+        .info { background: #D1FAE5; border-color: #059669; }
+        .success { background: #CFFAFE; border-color: #0891B2; }
+        .warning { background: #FEF3C7; border-color: #D97706; }
+        .demo-box { background: #1e1e1e; color: #d4d4d4; padding: 20px; border-radius: 12px; margin: 15px 0; font-family: 'Consolas', monospace; font-size: 15px; white-space: pre-wrap; }
+        .demo-label { color: #34D399; font-weight: bold; margin-bottom: 10px; display: block; }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .concept-card { background: #D1FAE5; padding: 20px; border-radius: 15px; border: 2px solid #059669; }
+        .emoji-large { font-size: 60px; margin-bottom: 15px; }
+        .center { text-align: center; }
+        .step-box { background: linear-gradient(135deg, #059669, #10B981); color: white; padding: 15px 25px; border-radius: 12px; margin: 15px 0; font-size: 20px; font-weight: bold; }
+        .indicators { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 4000; background: rgba(0,0,0,0.3); padding: 10px 20px; border-radius: 30px; }
+        .dot { width: 12px; height: 12px; background: rgba(255,255,255,0.4); border-radius: 50%; cursor: pointer; }
+        .dot.active { background: #34D399; transform: scale(1.3); }
+        @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="nav-bar">
+        <a href="index.html" class="nav-btn">← 返回首頁</a>
+        <div class="nav-title">Part 10 - 最佳實踐與技巧</div>
+        <div class="nav-buttons">
+            <a href="https://www.facebook.com/groups/2754139931432955" target="_blank" class="nav-btn">FB 社團</a>
+            <a href="https://www.youtube.com/@Liang-yt02" target="_blank" class="nav-btn">YouTube</a>
+            <button class="nav-btn" onclick="toggleFullscreen()">全螢幕</button>
+        </div>
+    </div>
+    <button class="nav-arrow prev-arrow" onclick="prevSlide()">❮</button>
+    <button class="nav-arrow next-arrow" onclick="nextSlide()">❯</button>
+
+    <div class="slide active">
+        <div class="content-card center">
+            <div class="emoji-large">🏆</div>
+            <h1>最佳實踐與技巧</h1>
+            <p style="font-size: 24px; color: #666;">Part 10：成為 Claude CLI 高手</p>
+            <div style="margin-top: 30px; display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+                <span class="highlight">提示工程</span>
+                <span class="highlight">效率技巧</span>
+                <span class="highlight">成本控制</span>
+                <span class="highlight">安全實踐</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>✍️ 提示工程技巧</h2>
+            <div class="two-col">
+                <div class="box info">
+                    <h3>✅ 好的提示</h3>
+                    <ul>
+                        <li>明確指定輸出格式</li>
+                        <li>提供足夠上下文</li>
+                        <li>一次只問一件事</li>
+                        <li>指定程式語言版本</li>
+                    </ul>
+                </div>
+                <div class="box warning">
+                    <h3>❌ 避免的提示</h3>
+                    <ul>
+                        <li>模糊不清的描述</li>
+                        <li>一次問太多問題</li>
+                        <li>缺少必要背景</li>
+                        <li>沒有說明預期結果</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="demo-box"><span class="demo-label">🖥️ 好的提示範例</span>請用 Python 3.11 寫一個函式：
+- 功能：驗證電子郵件格式
+- 使用正則表達式
+- 回傳 True/False
+- 加上 type hints 和 docstring</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>⚡ 效率提升技巧</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 建立常用腳本</span># ~/.bashrc 或 ~/.zshrc
+
+# 快速程式碼審查
+review() { cat "$1" | claude "審查這段程式碼並提供改善建議"; }
+
+# 快速解釋程式碼
+explain() { cat "$1" | claude "解釋這段程式碼在做什麼"; }
+
+# 快速修 bug
+fixbug() { echo "$1" | claude "這是錯誤訊息，請告訴我如何修復"; }
+
+# 快速生成測試
+gentest() { cat "$1" | claude "為這段程式碼生成單元測試"; }</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>💰 成本控制技巧</h2>
+            <div class="two-col">
+                <div class="concept-card">
+                    <h3>📉 減少 Token 使用</h3>
+                    <ul>
+                        <li>問題精簡明確</li>
+                        <li>適時清除對話歷史</li>
+                        <li>只傳送必要的程式碼片段</li>
+                        <li>使用 -p 參數避免互動</li>
+                    </ul>
+                </div>
+                <div class="concept-card">
+                    <h3>📊 監控使用量</h3>
+                    <ul>
+                        <li>定期使用 /cost 檢查</li>
+                        <li>設定 API 用量警報</li>
+                        <li>追蹤每日使用量</li>
+                        <li>分析哪些任務最耗費</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="demo-box"><span class="demo-label">🖥️ 高效使用範例</span># 不好：傳送整個大檔案
+cat huge_file.py | claude "找出 bug"
+
+# 好：只傳送相關部分
+grep -A 20 "def problematic_function" huge_file.py | claude "這個函式有什麼問題？"</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🔒 安全最佳實踐</h2>
+            <div class="box warning">
+                <h3>⚠️ 安全注意事項</h3>
+                <ul>
+                    <li><strong>API 金鑰保護：</strong>永遠不要把 API Key 寫在程式碼中</li>
+                    <li><strong>敏感資料：</strong>不要傳送密碼、私鑰等敏感資訊給 AI</li>
+                    <li><strong>程式碼審查：</strong>AI 生成的程式碼要仔細檢查</li>
+                    <li><strong>權限控制：</strong>避免使用 --dangerously-skip-permissions</li>
+                </ul>
+            </div>
+            <div class="demo-box"><span class="demo-label">🖥️ 安全做法</span># 不好：API Key 寫在腳本中
+# ANTHROPIC_API_KEY="sk-ant-xxx" claude "..."
+
+# 好：使用環境變數
+export ANTHROPIC_API_KEY="sk-ant-xxx"  # 加在 shell 設定檔
+
+# 不好：傳送敏感資料
+cat .env | claude "分析這個設定檔"
+
+# 好：過濾敏感資料
+cat .env | grep -v "SECRET\|KEY\|PASSWORD" | claude "分析這個設定檔結構"</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🎯 進階工作流程</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 完整開發工作流程</span># 1. 開始新功能
+git checkout -b feature/new-api
+
+# 2. 讓 Claude 幫忙規劃
+claude "我要實作一個用戶認證 API，請規劃需要的檔案和步驟"
+
+# 3. 開發過程中即時審查
+claude "審查 src/auth/login.py"
+
+# 4. 完成後生成測試
+cat src/auth/login.py | claude "生成 pytest 測試"
+
+# 5. 提交前最終審查
+git diff | claude "最終審查這些變更"
+
+# 6. 生成 commit 訊息
+git diff --staged | claude -p "生成 commit 訊息"
+
+# 7. 生成 PR 描述
+git log main..HEAD | claude "生成 PR 描述"</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🧰 常用工具腳本集</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 萬用腳本工具箱</span>#!/bin/bash
+# claude-tools.sh - 放入 PATH 中的目錄
+
+case "$1" in
+    review)   cat "$2" | claude "程式碼審查" ;;
+    explain)  cat "$2" | claude "解釋這段程式碼" ;;
+    test)     cat "$2" | claude "生成單元測試" ;;
+    doc)      cat "$2" | claude "生成文件註解" ;;
+    bug)      shift; echo "$@" | claude "分析這個錯誤並提供修復方案" ;;
+    commit)   git diff --staged | claude -p "生成 commit 訊息" ;;
+    pr)       git log main..HEAD | claude "生成 PR 描述" ;;
+    *)        echo "用法: claude-tools {review|explain|test|doc|bug|commit|pr}" ;;
+esac</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>📚 持續學習資源</h2>
+            <div class="two-col">
+                <div class="concept-card">
+                    <h3>🔗 官方資源</h3>
+                    <ul>
+                        <li>Claude CLI 官方文件</li>
+                        <li>Anthropic API 文件</li>
+                        <li>GitHub 範例專案</li>
+                        <li>官方部落格更新</li>
+                    </ul>
+                </div>
+                <div class="concept-card">
+                    <h3>👥 社群資源</h3>
+                    <ul>
+                        <li>Discord 社群</li>
+                        <li>Stack Overflow</li>
+                        <li>YouTube 教學頻道</li>
+                        <li>技術部落格文章</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="box success" style="margin-top: 20px;">
+                <strong>💡 持續精進：</strong>AI 工具快速發展，保持學習新功能的習慣！
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card center">
+            <div class="emoji-large">🎓</div>
+            <h2>課程完成！</h2>
+            <div class="two-col" style="text-align: left; margin-top: 30px;">
+                <div class="concept-card">
+                    <h3>✅ 完整學習回顧</h3>
+                    <ul>
+                        <li>Part 0: API 金鑰申請</li>
+                        <li>Part 1: 安裝與環境設定</li>
+                        <li>Part 2: 基本指令操作</li>
+                        <li>Part 3: 對話模式實作</li>
+                        <li>Part 4: 檔案處理實作</li>
+                        <li>Part 5: 程式開發實作</li>
+                        <li>Part 6: Shell 整合實作</li>
+                        <li>Part 7: 自動化腳本實作</li>
+                        <li>Part 8: Git 整合實作</li>
+                        <li>Part 9: 進階功能實作</li>
+                        <li>Part 10: 最佳實踐與技巧</li>
+                    </ul>
+                </div>
+                <div class="concept-card">
+                    <h3>🚀 下一步</h3>
+                    <ul>
+                        <li>在實際專案中應用所學</li>
+                        <li>建立個人化的工具腳本</li>
+                        <li>探索 MCP Server 生態系</li>
+                        <li>參與社群交流分享</li>
+                        <li>持續關注新功能更新</li>
+                    </ul>
+                    <div style="margin-top: 20px; padding: 15px; background: #059669; color: white; border-radius: 10px; text-align: center;">
+                        🎉 恭喜你成為 Claude CLI 高手！
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="indicators"></div>
+    <script>
+        let currentSlide = 0; const slides = document.querySelectorAll('.slide'); const totalSlides = slides.length;
+        function createIndicators() { const c = document.querySelector('.indicators'); for (let i = 0; i < totalSlides; i++) { const d = document.createElement('div'); d.className = 'dot' + (i === 0 ? ' active' : ''); d.onclick = () => goToSlide(i); c.appendChild(d); } }
+        function updateSlide() { slides.forEach((s, i) => s.classList.toggle('active', i === currentSlide)); document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === currentSlide)); }
+        function nextSlide() { currentSlide = (currentSlide + 1) % totalSlides; updateSlide(); }
+        function prevSlide() { currentSlide = (currentSlide - 1 + totalSlides) % totalSlides; updateSlide(); }
+        function goToSlide(n) { currentSlide = n; updateSlide(); }
+        function toggleFullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+        document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === ' ') nextSlide(); if (e.key === 'ArrowLeft') prevSlide(); if (e.key === 'f') toggleFullscreen(); });
+        createIndicators();
+    </script>
+</body>
+</html>

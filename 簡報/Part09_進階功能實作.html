@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Part 9 - 進階功能實作</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft JhengHei', 'Segoe UI', Arial, sans-serif; background: linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%); min-height: 100vh; overflow: hidden; }
+        .nav-bar { position: fixed; top: 0; left: 0; right: 0; height: 60px; background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(12px); display: flex; justify-content: space-between; align-items: center; padding: 0 30px; z-index: 10000; }
+        .nav-btn { background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.4); color: white; padding: 8px 20px; border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: 600; text-decoration: none; }
+        .nav-title { font-size: 20px; font-weight: 700; color: #fff; }
+        .nav-buttons { display: flex; gap: 12px; }
+        .nav-arrow { position: fixed; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.25); color: white; width: 60px; height: 60px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.4); font-size: 24px; cursor: pointer; z-index: 9000; display: flex; align-items: center; justify-content: center; }
+        .prev-arrow { left: 30px; } .next-arrow { right: 30px; }
+        .slide { position: absolute; top: 60px; left: 0; width: 100%; height: calc(100vh - 60px); display: none; align-items: center; justify-content: center; padding: 40px; opacity: 0; transition: opacity 0.4s; }
+        .slide.active { display: flex; opacity: 1; }
+        .content-card { background: rgba(255, 255, 255, 0.98); border-radius: 24px; padding: 50px; max-width: 1200px; width: 95%; max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); }
+        h1 { color: #0284C7; font-size: 48px; margin-bottom: 20px; text-align: center; }
+        h2 { color: #0369A1; font-size: 32px; margin-bottom: 25px; border-bottom: 3px solid #0284C7; padding-bottom: 10px; }
+        h3 { color: #0284C7; font-size: 22px; margin: 20px 0 12px 0; }
+        p, li { font-size: 18px; line-height: 1.8; color: #444; margin-bottom: 10px; }
+        .highlight { background: linear-gradient(120deg, #0284C7, #0EA5E9); padding: 3px 10px; border-radius: 5px; color: white; font-weight: bold; }
+        .box { padding: 20px; border-radius: 12px; margin: 20px 0; border-left: 5px solid; }
+        .info { background: #E0F2FE; border-color: #0284C7; }
+        .success { background: #D1FAE5; border-color: #10B981; }
+        .demo-box { background: #1e1e1e; color: #d4d4d4; padding: 20px; border-radius: 12px; margin: 15px 0; font-family: 'Consolas', monospace; font-size: 15px; white-space: pre-wrap; }
+        .demo-label { color: #38BDF8; font-weight: bold; margin-bottom: 10px; display: block; }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .concept-card { background: #E0F2FE; padding: 20px; border-radius: 15px; border: 2px solid #0284C7; }
+        .emoji-large { font-size: 60px; margin-bottom: 15px; }
+        .center { text-align: center; }
+        .step-box { background: linear-gradient(135deg, #0284C7, #0EA5E9); color: white; padding: 15px 25px; border-radius: 12px; margin: 15px 0; font-size: 20px; font-weight: bold; }
+        .indicators { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 4000; background: rgba(0,0,0,0.3); padding: 10px 20px; border-radius: 30px; }
+        .dot { width: 12px; height: 12px; background: rgba(255,255,255,0.4); border-radius: 50%; cursor: pointer; }
+        .dot.active { background: #38BDF8; transform: scale(1.3); }
+        @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="nav-bar">
+        <a href="index.html" class="nav-btn">← 返回首頁</a>
+        <div class="nav-title">Part 9 - 進階功能實作</div>
+        <div class="nav-buttons">
+            <a href="https://www.facebook.com/groups/2754139931432955" target="_blank" class="nav-btn">FB 社團</a>
+            <a href="https://www.youtube.com/@Liang-yt02" target="_blank" class="nav-btn">YouTube</a>
+            <button class="nav-btn" onclick="toggleFullscreen()">全螢幕</button>
+        </div>
+    </div>
+    <button class="nav-arrow prev-arrow" onclick="prevSlide()">❮</button>
+    <button class="nav-arrow next-arrow" onclick="nextSlide()">❯</button>
+
+    <div class="slide active">
+        <div class="content-card center">
+            <div class="emoji-large">⚡</div>
+            <h1>進階功能實作</h1>
+            <p style="font-size: 24px; color: #666;">Part 9：探索 Claude CLI 的進階功能</p>
+            <div style="margin-top: 30px; display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+                <span class="highlight">專案設定</span>
+                <span class="highlight">MCP Server</span>
+                <span class="highlight">自訂指令</span>
+                <span class="highlight">記憶功能</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>📁 實作：專案設定檔</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 建立 CLAUDE.md</span># 在專案根目錄建立 CLAUDE.md
+cat > CLAUDE.md << 'EOF'
+# 專案說明
+
+這是一個 Node.js 電商網站專案。
+
+## 技術堆疊
+- Node.js + Express
+- MongoDB
+- React 前端
+
+## 程式碼規範
+- 使用 ESLint + Prettier
+- commit 訊息使用 conventional commits
+- 所有 API 需要寫測試
+
+## 重要檔案
+- src/routes/ - API 路由
+- src/models/ - 資料模型
+- src/services/ - 業務邏輯
+EOF</div>
+            <div class="box info">
+                <strong>💡 說明：</strong>Claude 會自動讀取 CLAUDE.md，了解專案背景
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🔧 實作：初始化專案</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 使用 /init 指令</span>claude
+> /init
+
+🤖 我會掃描專案結構並建立 CLAUDE.md...
+
+正在分析：
+- package.json
+- 目錄結構
+- 現有文件
+
+已建立 CLAUDE.md，包含：
+✅ 專案描述
+✅ 技術堆疊
+✅ 目錄結構
+✅ 開發指南</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🔌 實作：MCP Server 基礎</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 什麼是 MCP</span>MCP (Model Context Protocol) 讓 Claude 可以：
+- 連接外部工具和服務
+- 存取資料庫
+- 呼叫 API
+- 執行自訂操作</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 查看可用的 MCP Server</span># 在互動模式中
+> /mcp
+
+可用的 MCP Server：
+- filesystem: 檔案系統操作
+- git: Git 操作
+- sqlite: SQLite 資料庫
+- fetch: HTTP 請求</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>📝 實作：自訂 Slash Commands</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 建立自訂指令</span># 建立 .claude/commands/review.md
+mkdir -p .claude/commands
+cat > .claude/commands/review.md << 'EOF'
+請審查 $ARGUMENTS 檔案：
+
+1. 檢查程式碼品質
+2. 找出潛在 bug
+3. 確認是否符合專案規範
+4. 提供改善建議
+
+使用繁體中文回覆。
+EOF</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 使用自訂指令</span>claude
+> /review src/api/users.js
+
+🤖 正在審查 src/api/users.js...</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🧠 實作：對話記憶</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 使用 /memory 功能</span>claude
+> /memory add 這個專案使用 TypeScript 和 Prisma ORM
+
+✅ 已記住
+
+> /memory list
+
+記憶項目：
+1. 這個專案使用 TypeScript 和 Prisma ORM
+
+> /memory clear
+
+✅ 記憶已清除</div>
+            <div class="box success">
+                <strong>💡 用途：</strong>讓 Claude 記住專案特定的資訊，不需每次重複說明
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🎨 實作：權限控制</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 設定權限模式</span># 謹慎模式（預設）- 每次操作都確認
+claude
+
+# 自動接受模式 - 適合自動化腳本
+claude --dangerously-skip-permissions
+
+# 只讀模式 - 只能讀取不能修改
+claude --read-only</div>
+            <div class="box info">
+                <strong>⚠️ 注意：</strong>--dangerously-skip-permissions 會跳過所有確認，請謹慎使用
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>📊 實作：輸出格式控制</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ JSON 輸出</span>claude -p "列出 3 個程式語言" --output-format json
+
+{
+  "languages": ["Python", "JavaScript", "Go"],
+  "count": 3
+}</div>
+            <div class="demo-box"><span class="demo-label">🖥️ Streaming 模式</span># 預設啟用 streaming，即時顯示回覆
+claude "寫一個長故事"
+
+# 關閉 streaming
+claude --no-streaming "寫一個短故事"</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card center">
+            <div class="emoji-large">🎓</div>
+            <h2>Part 9 總結</h2>
+            <div class="two-col" style="text-align: left; margin-top: 30px;">
+                <div class="concept-card">
+                    <h3>✅ 你學會了</h3>
+                    <ul>
+                        <li>建立專案設定檔</li>
+                        <li>使用 /init 初始化</li>
+                        <li>MCP Server 基礎</li>
+                        <li>自訂 Slash Commands</li>
+                        <li>對話記憶功能</li>
+                        <li>權限與輸出控制</li>
+                    </ul>
+                </div>
+                <div class="concept-card">
+                    <h3>📝 回家作業</h3>
+                    <ul>
+                        <li>為你的專案建立 CLAUDE.md</li>
+                        <li>建立 3 個自訂指令</li>
+                        <li>測試 /memory 功能</li>
+                        <li>嘗試不同輸出格式</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="box success" style="margin-top: 30px;">
+                <strong>下一單元：</strong>Part 10 - 最佳實踐與技巧
+            </div>
+        </div>
+    </div>
+
+    <div class="indicators"></div>
+    <script>
+        let currentSlide = 0; const slides = document.querySelectorAll('.slide'); const totalSlides = slides.length;
+        function createIndicators() { const c = document.querySelector('.indicators'); for (let i = 0; i < totalSlides; i++) { const d = document.createElement('div'); d.className = 'dot' + (i === 0 ? ' active' : ''); d.onclick = () => goToSlide(i); c.appendChild(d); } }
+        function updateSlide() { slides.forEach((s, i) => s.classList.toggle('active', i === currentSlide)); document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === currentSlide)); }
+        function nextSlide() { currentSlide = (currentSlide + 1) % totalSlides; updateSlide(); }
+        function prevSlide() { currentSlide = (currentSlide - 1 + totalSlides) % totalSlides; updateSlide(); }
+        function goToSlide(n) { currentSlide = n; updateSlide(); }
+        function toggleFullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+        document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === ' ') nextSlide(); if (e.key === 'ArrowLeft') prevSlide(); if (e.key === 'f') toggleFullscreen(); });
+        createIndicators();
+    </script>
+</body>
+</html>

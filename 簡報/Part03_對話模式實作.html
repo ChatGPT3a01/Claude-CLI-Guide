@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Part 3 - 對話模式實作</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft JhengHei', 'Segoe UI', Arial, sans-serif; background: linear-gradient(135deg, #7C3AED 0%, #8B5CF6 100%); min-height: 100vh; overflow: hidden; }
+        .nav-bar { position: fixed; top: 0; left: 0; right: 0; height: 60px; background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(12px); display: flex; justify-content: space-between; align-items: center; padding: 0 30px; z-index: 10000; }
+        .nav-btn { background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.4); color: white; padding: 8px 20px; border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: 600; text-decoration: none; }
+        .nav-title { font-size: 20px; font-weight: 700; color: #fff; }
+        .nav-buttons { display: flex; gap: 12px; }
+        .nav-arrow { position: fixed; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.25); color: white; width: 60px; height: 60px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.4); font-size: 24px; cursor: pointer; z-index: 9000; display: flex; align-items: center; justify-content: center; }
+        .prev-arrow { left: 30px; } .next-arrow { right: 30px; }
+        .slide { position: absolute; top: 60px; left: 0; width: 100%; height: calc(100vh - 60px); display: none; align-items: center; justify-content: center; padding: 40px; opacity: 0; transition: opacity 0.4s; }
+        .slide.active { display: flex; opacity: 1; }
+        .content-card { background: rgba(255, 255, 255, 0.98); border-radius: 24px; padding: 50px; max-width: 1200px; width: 95%; max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); }
+        h1 { color: #7C3AED; font-size: 48px; margin-bottom: 20px; text-align: center; }
+        h2 { color: #6D28D9; font-size: 32px; margin-bottom: 25px; border-bottom: 3px solid #7C3AED; padding-bottom: 10px; }
+        h3 { color: #7C3AED; font-size: 22px; margin: 20px 0 12px 0; }
+        p, li { font-size: 18px; line-height: 1.8; color: #444; margin-bottom: 10px; }
+        .highlight { background: linear-gradient(120deg, #7C3AED, #8B5CF6); padding: 3px 10px; border-radius: 5px; color: white; font-weight: bold; }
+        .box { padding: 20px; border-radius: 12px; margin: 20px 0; border-left: 5px solid; }
+        .info { background: #EDE9FE; border-color: #7C3AED; }
+        .success { background: #D1FAE5; border-color: #10B981; }
+        .demo-box { background: #1e1e1e; color: #d4d4d4; padding: 20px; border-radius: 12px; margin: 15px 0; font-family: 'Consolas', monospace; font-size: 15px; white-space: pre-wrap; }
+        .demo-label { color: #A78BFA; font-weight: bold; margin-bottom: 10px; display: block; }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .concept-card { background: #EDE9FE; padding: 20px; border-radius: 15px; border: 2px solid #7C3AED; }
+        .emoji-large { font-size: 60px; margin-bottom: 15px; }
+        .center { text-align: center; }
+        .step-box { background: linear-gradient(135deg, #7C3AED, #8B5CF6); color: white; padding: 15px 25px; border-radius: 12px; margin: 15px 0; font-size: 20px; font-weight: bold; }
+        .indicators { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 4000; background: rgba(0,0,0,0.3); padding: 10px 20px; border-radius: 30px; }
+        .dot { width: 12px; height: 12px; background: rgba(255,255,255,0.4); border-radius: 50%; cursor: pointer; }
+        .dot.active { background: #A78BFA; transform: scale(1.3); }
+        @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="nav-bar">
+        <a href="index.html" class="nav-btn">← 返回首頁</a>
+        <div class="nav-title">Part 3 - 對話模式實作</div>
+        <div class="nav-buttons">
+            <a href="https://www.facebook.com/groups/2754139931432955" target="_blank" class="nav-btn">FB 社團</a>
+            <a href="https://www.youtube.com/@Liang-yt02" target="_blank" class="nav-btn">YouTube</a>
+            <button class="nav-btn" onclick="toggleFullscreen()">全螢幕</button>
+        </div>
+    </div>
+    <button class="nav-arrow prev-arrow" onclick="prevSlide()">❮</button>
+    <button class="nav-arrow next-arrow" onclick="nextSlide()">❯</button>
+
+    <div class="slide active">
+        <div class="content-card center">
+            <div class="emoji-large">💬</div>
+            <h1>對話模式實作</h1>
+            <p style="font-size: 24px; color: #666;">Part 3：深入了解互動對話模式</p>
+            <div style="margin-top: 30px; display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+                <span class="highlight">進入對話</span>
+                <span class="highlight">指令控制</span>
+                <span class="highlight">上下文管理</span>
+                <span class="highlight">多輪對話</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🚀 進入互動模式</h2>
+            <div class="step-box">啟動方式</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 直接輸入 claude</span>claude
+
+# 會看到歡迎訊息，然後等待你的輸入
+> _</div>
+
+            <div class="box info">
+                <strong>💡 互動模式特點：</strong>
+                <ul>
+                    <li>持續對話，不需重複輸入 claude</li>
+                    <li>保持上下文記憶</li>
+                    <li>可以隨時存取當前目錄的檔案</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>📋 互動模式指令</h2>
+            <div class="two-col">
+                <div class="concept-card">
+                    <h3>💬 對話控制</h3>
+                    <div class="demo-box" style="background: #1e1e1e; font-size: 14px;">/help     # 顯示幫助
+/clear    # 清除對話歷史
+/exit     # 退出互動模式
+/undo     # 撤銷上一步
+Ctrl+C    # 中斷當前回覆</div>
+                </div>
+                <div class="concept-card">
+                    <h3>📁 其他功能</h3>
+                    <div class="demo-box" style="background: #1e1e1e; font-size: 14px;">/compact  # 壓縮對話歷史
+/cost     # 顯示目前花費
+/doctor   # 診斷問題
+/init     # 初始化專案</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🔄 實作：多輪對話</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 對話範例</span>> 我要學 Python，請推薦學習路徑
+
+🤖 好的！以下是 Python 學習路徑：
+1. 基礎語法
+2. 資料結構
+3. 函式與模組
+...
+
+> 第一步基礎語法應該學什麼？
+
+🤖 Python 基礎語法包括：
+- 變數與資料型態
+- 運算子
+- 條件判斷
+...
+
+> 幫我寫一個變數的範例程式
+
+🤖 好的，這是一個變數範例：
+```python
+name = "小明"
+age = 25
+...
+```</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🧹 實作：管理對話上下文</h2>
+            <div class="step-box">清除歷史，重新開始</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 使用 /clear</span>> /clear
+
+✅ 對話歷史已清除
+
+> 現在來討論新的話題...</div>
+
+            <div class="box info">
+                <strong>💡 何時該清除：</strong>
+                <ul>
+                    <li>換到完全不同的主題時</li>
+                    <li>對話太長，回覆變慢時</li>
+                    <li>Claude 似乎混淆了上下文時</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>📂 實作：在對話中操作檔案</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 讀取檔案</span>> 請讀取 config.json 並告訴我裡面有什麼設定
+
+🤖 我來讀取 config.json...
+這個檔案包含以下設定：
+- port: 3000
+- database: mongodb://localhost
+...</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 修改檔案</span>> 請把 port 改成 8080
+
+🤖 好的，我會修改 config.json
+將 port 從 3000 改為 8080
+確認要執行嗎？ (y/n)</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>💰 實作：查看費用</h2>
+            <div class="step-box">監控 API 使用量</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 使用 /cost</span>> /cost
+
+📊 本次對話費用：
+- 輸入 tokens: 1,234
+- 輸出 tokens: 567
+- 預估費用: $0.02</div>
+
+            <div class="box info">
+                <strong>💡 省錢技巧：</strong>
+                <ul>
+                    <li>問題描述清楚，減少來回</li>
+                    <li>長對話適時清除歷史</li>
+                    <li>簡單任務使用 Haiku 模型</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>⏹️ 實作：中斷與退出</h2>
+            <div class="two-col">
+                <div class="concept-card">
+                    <h3>🛑 中斷回覆</h3>
+                    <p>當 Claude 正在回覆，但你想中斷：</p>
+                    <div class="demo-box" style="background: #1e1e1e;"><span class="demo-label">按 Ctrl+C</span>🤖 正在回覆...
+^C
+已中斷</div>
+                </div>
+                <div class="concept-card">
+                    <h3>🚪 退出互動模式</h3>
+                    <div class="demo-box" style="background: #1e1e1e;"><span class="demo-label">方法 1</span>> /exit</div>
+                    <div class="demo-box" style="background: #1e1e1e;"><span class="demo-label">方法 2</span>按 Ctrl+D</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🎯 對話技巧</h2>
+            <div class="two-col">
+                <div class="box info">
+                    <h3>✅ 好的對話方式</h3>
+                    <ul>
+                        <li>一次專注一個主題</li>
+                        <li>問題明確具體</li>
+                        <li>適時提供背景</li>
+                        <li>確認後再執行操作</li>
+                    </ul>
+                </div>
+                <div class="box info">
+                    <h3>❌ 避免的做法</h3>
+                    <ul>
+                        <li>一次問太多問題</li>
+                        <li>模糊的描述</li>
+                        <li>對話太長不清除</li>
+                        <li>頻繁切換話題</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card center">
+            <div class="emoji-large">🎓</div>
+            <h2>Part 3 總結</h2>
+            <div class="two-col" style="text-align: left; margin-top: 30px;">
+                <div class="concept-card">
+                    <h3>✅ 你學會了</h3>
+                    <ul>
+                        <li>進入互動模式</li>
+                        <li>使用斜線指令</li>
+                        <li>多輪對話技巧</li>
+                        <li>管理上下文</li>
+                        <li>查看費用</li>
+                        <li>中斷與退出</li>
+                    </ul>
+                </div>
+                <div class="concept-card">
+                    <h3>📝 回家作業</h3>
+                    <ul>
+                        <li>進行一次 10 輪以上的對話</li>
+                        <li>練習使用 /clear 和 /cost</li>
+                        <li>在對話中讀取一個檔案</li>
+                        <li>嘗試 /help 查看所有指令</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="box success" style="margin-top: 30px;">
+                <strong>下一單元：</strong>Part 4 - 檔案處理實作
+            </div>
+        </div>
+    </div>
+
+    <div class="indicators"></div>
+    <script>
+        let currentSlide = 0; const slides = document.querySelectorAll('.slide'); const totalSlides = slides.length;
+        function createIndicators() { const c = document.querySelector('.indicators'); for (let i = 0; i < totalSlides; i++) { const d = document.createElement('div'); d.className = 'dot' + (i === 0 ? ' active' : ''); d.onclick = () => goToSlide(i); c.appendChild(d); } }
+        function updateSlide() { slides.forEach((s, i) => s.classList.toggle('active', i === currentSlide)); document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === currentSlide)); }
+        function nextSlide() { currentSlide = (currentSlide + 1) % totalSlides; updateSlide(); }
+        function prevSlide() { currentSlide = (currentSlide - 1 + totalSlides) % totalSlides; updateSlide(); }
+        function goToSlide(n) { currentSlide = n; updateSlide(); }
+        function toggleFullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+        document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === ' ') nextSlide(); if (e.key === 'ArrowLeft') prevSlide(); if (e.key === 'f') toggleFullscreen(); });
+        createIndicators();
+    </script>
+</body>
+</html>

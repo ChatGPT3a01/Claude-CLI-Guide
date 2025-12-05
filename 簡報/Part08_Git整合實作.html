@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Part 8 - Git 整合實作</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft JhengHei', 'Segoe UI', Arial, sans-serif; background: linear-gradient(135deg, #DC2626 0%, #EF4444 100%); min-height: 100vh; overflow: hidden; }
+        .nav-bar { position: fixed; top: 0; left: 0; right: 0; height: 60px; background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(12px); display: flex; justify-content: space-between; align-items: center; padding: 0 30px; z-index: 10000; }
+        .nav-btn { background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.4); color: white; padding: 8px 20px; border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: 600; text-decoration: none; }
+        .nav-title { font-size: 20px; font-weight: 700; color: #fff; }
+        .nav-buttons { display: flex; gap: 12px; }
+        .nav-arrow { position: fixed; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.25); color: white; width: 60px; height: 60px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.4); font-size: 24px; cursor: pointer; z-index: 9000; display: flex; align-items: center; justify-content: center; }
+        .prev-arrow { left: 30px; } .next-arrow { right: 30px; }
+        .slide { position: absolute; top: 60px; left: 0; width: 100%; height: calc(100vh - 60px); display: none; align-items: center; justify-content: center; padding: 40px; opacity: 0; transition: opacity 0.4s; }
+        .slide.active { display: flex; opacity: 1; }
+        .content-card { background: rgba(255, 255, 255, 0.98); border-radius: 24px; padding: 50px; max-width: 1200px; width: 95%; max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); }
+        h1 { color: #DC2626; font-size: 48px; margin-bottom: 20px; text-align: center; }
+        h2 { color: #B91C1C; font-size: 32px; margin-bottom: 25px; border-bottom: 3px solid #DC2626; padding-bottom: 10px; }
+        h3 { color: #DC2626; font-size: 22px; margin: 20px 0 12px 0; }
+        p, li { font-size: 18px; line-height: 1.8; color: #444; margin-bottom: 10px; }
+        .highlight { background: linear-gradient(120deg, #DC2626, #EF4444); padding: 3px 10px; border-radius: 5px; color: white; font-weight: bold; }
+        .box { padding: 20px; border-radius: 12px; margin: 20px 0; border-left: 5px solid; }
+        .info { background: #FEE2E2; border-color: #DC2626; }
+        .success { background: #D1FAE5; border-color: #10B981; }
+        .demo-box { background: #1e1e1e; color: #d4d4d4; padding: 20px; border-radius: 12px; margin: 15px 0; font-family: 'Consolas', monospace; font-size: 15px; white-space: pre-wrap; }
+        .demo-label { color: #F87171; font-weight: bold; margin-bottom: 10px; display: block; }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .concept-card { background: #FEE2E2; padding: 20px; border-radius: 15px; border: 2px solid #DC2626; }
+        .emoji-large { font-size: 60px; margin-bottom: 15px; }
+        .center { text-align: center; }
+        .step-box { background: linear-gradient(135deg, #DC2626, #EF4444); color: white; padding: 15px 25px; border-radius: 12px; margin: 15px 0; font-size: 20px; font-weight: bold; }
+        .indicators { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 4000; background: rgba(0,0,0,0.3); padding: 10px 20px; border-radius: 30px; }
+        .dot { width: 12px; height: 12px; background: rgba(255,255,255,0.4); border-radius: 50%; cursor: pointer; }
+        .dot.active { background: #F87171; transform: scale(1.3); }
+        @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="nav-bar">
+        <a href="index.html" class="nav-btn">← 返回首頁</a>
+        <div class="nav-title">Part 8 - Git 整合實作</div>
+        <div class="nav-buttons">
+            <a href="https://www.facebook.com/groups/2754139931432955" target="_blank" class="nav-btn">FB 社團</a>
+            <a href="https://www.youtube.com/@Liang-yt02" target="_blank" class="nav-btn">YouTube</a>
+            <button class="nav-btn" onclick="toggleFullscreen()">全螢幕</button>
+        </div>
+    </div>
+    <button class="nav-arrow prev-arrow" onclick="prevSlide()">❮</button>
+    <button class="nav-arrow next-arrow" onclick="nextSlide()">❯</button>
+
+    <div class="slide active">
+        <div class="content-card center">
+            <div class="emoji-large">🔀</div>
+            <h1>Git 整合實作</h1>
+            <p style="font-size: 24px; color: #666;">Part 8：用 Claude CLI 強化 Git 工作流程</p>
+            <div style="margin-top: 30px; display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+                <span class="highlight">Commit 訊息</span>
+                <span class="highlight">Code Review</span>
+                <span class="highlight">衝突解決</span>
+                <span class="highlight">PR 描述</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>📝 實作：生成 Commit 訊息</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 分析變更並生成訊息</span>git diff --staged | claude -p "根據這些變更生成一個清楚的 commit 訊息，使用 conventional commits 格式"</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 一鍵 commit 腳本</span>#!/bin/bash
+# smart-commit.sh
+
+MESSAGE=$(git diff --staged | claude -p "生成簡潔的 commit 訊息，不要解釋")
+echo "建議的 commit 訊息: $MESSAGE"
+read -p "使用這個訊息? (y/n) " confirm
+
+if [ "$confirm" = "y" ]; then
+    git commit -m "$MESSAGE"
+fi</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🔍 實作：Code Review</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 審查待提交的變更</span>git diff | claude "請審查這些程式碼變更：
+1. 是否有 bug 或潛在問題？
+2. 是否符合最佳實踐？
+3. 有什麼改善建議？"</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 審查特定 commit</span>git show abc123 | claude "審查這個 commit 的程式碼品質"</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 比較分支差異</span>git diff main..feature-branch | claude "分析這個功能分支的所有變更"</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>⚔️ 實作：解決合併衝突</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 分析衝突</span># 當發生衝突時
+git diff --diff-filter=U | claude "分析這些合併衝突，建議如何解決"</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 查看衝突檔案</span>cat conflicted-file.js | claude "這個檔案有合併衝突標記，請幫我解決：
+- 保留兩邊有用的部分
+- 確保邏輯正確
+- 移除衝突標記"</div>
+            <div class="box info">
+                <strong>💡 提示：</strong>Claude 會分析 <<<<<<< HEAD 和 >>>>>>> 標記，幫你理解衝突
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>📋 實作：生成 PR 描述</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 自動生成 PR 描述</span>git log main..HEAD --oneline | claude -p "根據這些 commits 生成 Pull Request 描述，包含：
+## 變更摘要
+## 主要改動
+## 測試方式
+## 相關 Issue"</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 詳細 PR 描述</span>git diff main..HEAD | claude "為這個 PR 寫詳細描述，包括技術細節和影響範圍"</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>📊 實作：分析 Git 歷史</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 分析 commit 歷史</span>git log --oneline -20 | claude "分析最近 20 個 commits 的開發趨勢"</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 找出熱點檔案</span>git log --pretty=format: --name-only | sort | uniq -c | sort -rn | head -20 | \
+    claude "這些是最常修改的檔案，分析可能的原因和建議"</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 分析貢獻者活動</span>git shortlog -sn --all | claude "分析團隊的程式碼貢獻分佈"</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🏷️ 實作：Release Notes 生成</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 生成版本更新說明</span>git log v1.0.0..v1.1.0 --oneline | claude "根據這些 commits 生成使用者友善的 Release Notes：
+- 新功能
+- 修復
+- 改善
+- 重大變更"</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 完整 CHANGELOG</span>git log --since="2024-01-01" --oneline | claude "生成 CHANGELOG.md 格式的更新日誌"</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🔧 實作：Git Hooks 整合</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ pre-commit hook</span>#!/bin/bash
+# .git/hooks/pre-commit
+
+# 檢查是否有 TODO 未處理
+TODOS=$(git diff --staged | grep -c "TODO")
+if [ $TODOS -gt 0 ]; then
+    git diff --staged | grep "TODO" | claude -p "發現新增的 TODO，確認是否應該 commit"
+fi
+
+# 簡單的程式碼審查
+git diff --staged --diff-filter=AM -- "*.py" | head -500 | \
+    claude -p "快速檢查這些 Python 程式碼是否有明顯問題"
+
+exit 0  # 允許 commit</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card center">
+            <div class="emoji-large">🎓</div>
+            <h2>Part 8 總結</h2>
+            <div class="two-col" style="text-align: left; margin-top: 30px;">
+                <div class="concept-card">
+                    <h3>✅ 你學會了</h3>
+                    <ul>
+                        <li>自動生成 commit 訊息</li>
+                        <li>AI 輔助 Code Review</li>
+                        <li>解決合併衝突</li>
+                        <li>生成 PR 描述</li>
+                        <li>分析 Git 歷史</li>
+                        <li>Git Hooks 整合</li>
+                    </ul>
+                </div>
+                <div class="concept-card">
+                    <h3>📝 回家作業</h3>
+                    <ul>
+                        <li>建立 smart-commit 腳本</li>
+                        <li>用 Claude 審查一個 PR</li>
+                        <li>生成一份 Release Notes</li>
+                        <li>設定一個 Git Hook</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="box success" style="margin-top: 30px;">
+                <strong>下一單元：</strong>Part 9 - 進階功能實作
+            </div>
+        </div>
+    </div>
+
+    <div class="indicators"></div>
+    <script>
+        let currentSlide = 0; const slides = document.querySelectorAll('.slide'); const totalSlides = slides.length;
+        function createIndicators() { const c = document.querySelector('.indicators'); for (let i = 0; i < totalSlides; i++) { const d = document.createElement('div'); d.className = 'dot' + (i === 0 ? ' active' : ''); d.onclick = () => goToSlide(i); c.appendChild(d); } }
+        function updateSlide() { slides.forEach((s, i) => s.classList.toggle('active', i === currentSlide)); document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === currentSlide)); }
+        function nextSlide() { currentSlide = (currentSlide + 1) % totalSlides; updateSlide(); }
+        function prevSlide() { currentSlide = (currentSlide - 1 + totalSlides) % totalSlides; updateSlide(); }
+        function goToSlide(n) { currentSlide = n; updateSlide(); }
+        function toggleFullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+        document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === ' ') nextSlide(); if (e.key === 'ArrowLeft') prevSlide(); if (e.key === 'f') toggleFullscreen(); });
+        createIndicators();
+    </script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Part 5 - 程式開發實作</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft JhengHei', 'Segoe UI', Arial, sans-serif; background: linear-gradient(135deg, #0891B2 0%, #06B6D4 100%); min-height: 100vh; overflow: hidden; }
+        .nav-bar { position: fixed; top: 0; left: 0; right: 0; height: 60px; background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(12px); display: flex; justify-content: space-between; align-items: center; padding: 0 30px; z-index: 10000; }
+        .nav-btn { background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.4); color: white; padding: 8px 20px; border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: 600; text-decoration: none; }
+        .nav-title { font-size: 20px; font-weight: 700; color: #fff; }
+        .nav-buttons { display: flex; gap: 12px; }
+        .nav-arrow { position: fixed; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.25); color: white; width: 60px; height: 60px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.4); font-size: 24px; cursor: pointer; z-index: 9000; display: flex; align-items: center; justify-content: center; }
+        .prev-arrow { left: 30px; } .next-arrow { right: 30px; }
+        .slide { position: absolute; top: 60px; left: 0; width: 100%; height: calc(100vh - 60px); display: none; align-items: center; justify-content: center; padding: 40px; opacity: 0; transition: opacity 0.4s; }
+        .slide.active { display: flex; opacity: 1; }
+        .content-card { background: rgba(255, 255, 255, 0.98); border-radius: 24px; padding: 50px; max-width: 1200px; width: 95%; max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); }
+        h1 { color: #0891B2; font-size: 48px; margin-bottom: 20px; text-align: center; }
+        h2 { color: #0E7490; font-size: 32px; margin-bottom: 25px; border-bottom: 3px solid #0891B2; padding-bottom: 10px; }
+        h3 { color: #0891B2; font-size: 22px; margin: 20px 0 12px 0; }
+        p, li { font-size: 18px; line-height: 1.8; color: #444; margin-bottom: 10px; }
+        .highlight { background: linear-gradient(120deg, #0891B2, #06B6D4); padding: 3px 10px; border-radius: 5px; color: white; font-weight: bold; }
+        .box { padding: 20px; border-radius: 12px; margin: 20px 0; border-left: 5px solid; }
+        .info { background: #CFFAFE; border-color: #0891B2; }
+        .success { background: #D1FAE5; border-color: #10B981; }
+        .demo-box { background: #1e1e1e; color: #d4d4d4; padding: 20px; border-radius: 12px; margin: 15px 0; font-family: 'Consolas', monospace; font-size: 15px; white-space: pre-wrap; }
+        .demo-label { color: #22D3EE; font-weight: bold; margin-bottom: 10px; display: block; }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .concept-card { background: #CFFAFE; padding: 20px; border-radius: 15px; border: 2px solid #0891B2; }
+        .emoji-large { font-size: 60px; margin-bottom: 15px; }
+        .center { text-align: center; }
+        .step-box { background: linear-gradient(135deg, #0891B2, #06B6D4); color: white; padding: 15px 25px; border-radius: 12px; margin: 15px 0; font-size: 20px; font-weight: bold; }
+        .indicators { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 4000; background: rgba(0,0,0,0.3); padding: 10px 20px; border-radius: 30px; }
+        .dot { width: 12px; height: 12px; background: rgba(255,255,255,0.4); border-radius: 50%; cursor: pointer; }
+        .dot.active { background: #22D3EE; transform: scale(1.3); }
+        @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="nav-bar">
+        <a href="index.html" class="nav-btn">← 返回首頁</a>
+        <div class="nav-title">Part 5 - 程式開發實作</div>
+        <div class="nav-buttons">
+            <a href="https://www.facebook.com/groups/2754139931432955" target="_blank" class="nav-btn">FB 社團</a>
+            <a href="https://www.youtube.com/@Liang-yt02" target="_blank" class="nav-btn">YouTube</a>
+            <button class="nav-btn" onclick="toggleFullscreen()">全螢幕</button>
+        </div>
+    </div>
+    <button class="nav-arrow prev-arrow" onclick="prevSlide()">❮</button>
+    <button class="nav-arrow next-arrow" onclick="nextSlide()">❯</button>
+
+    <div class="slide active">
+        <div class="content-card center">
+            <div class="emoji-large">💻</div>
+            <h1>程式開發實作</h1>
+            <p style="font-size: 24px; color: #666;">Part 5：用 Claude CLI 加速開發</p>
+            <div style="margin-top: 30px; display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+                <span class="highlight">程式生成</span>
+                <span class="highlight">Debug</span>
+                <span class="highlight">重構</span>
+                <span class="highlight">測試</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>✨ 實作：程式碼生成</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 描述需求生成程式</span>> 請建立一個 Python 檔案 calculator.py，實作加減乘除四則運算的計算機類別
+
+🤖 我來建立 calculator.py：
+```python
+class Calculator:
+    def add(self, a, b):
+        return a + b
+    ...
+```
+確認要建立嗎？(y/n)</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🐛 實作：Debug 除錯</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 貼上錯誤訊息</span>> 執行 app.py 出現這個錯誤：
+TypeError: 'NoneType' object is not subscriptable
+請幫我找出問題
+
+🤖 這個錯誤表示你嘗試對 None 值使用索引...
+讓我檢查 app.py...</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 用管道傳遞錯誤</span>python app.py 2>&1 | claude "解釋這個錯誤怎麼修"</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🔧 實作：程式碼重構</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 重構請求</span>> 請重構 utils.py，改善程式碼品質：
+1. 移除重複程式碼
+2. 加上型別提示
+3. 改善命名</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 現代化程式碼</span>> 請把 legacy.js 改成使用 ES6+ 語法</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🧪 實作：生成測試</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 生成單元測試</span>> 請為 calculator.py 生成 pytest 單元測試</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 生成測試案例</span>> 請為 validate_email 函式設計邊界測試案例</div>
+            <div class="box success">
+                <strong>💡 測試生成技巧：</strong>指定測試框架（pytest、jest）和覆蓋率要求
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>📝 實作：程式碼解釋</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 解釋程式碼</span>> 請逐行解釋 complex_algorithm.py 在做什麼</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 生成註解</span>> 請為 api.js 中的每個函式加上 JSDoc 註解</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 繪製流程</span>> 請用文字描述 main.py 的執行流程</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🏗️ 實作：專案建置</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 初始化專案</span>> 請幫我建立一個 Express.js 專案的基本結構</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 生成設定檔</span>> 請建立 tsconfig.json 適合 React 專案</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 建立 API</span>> 請建立 CRUD API 端點處理使用者資料</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card center">
+            <div class="emoji-large">🎓</div>
+            <h2>Part 5 總結</h2>
+            <div class="two-col" style="text-align: left; margin-top: 30px;">
+                <div class="concept-card">
+                    <h3>✅ 你學會了</h3>
+                    <ul>
+                        <li>程式碼生成</li>
+                        <li>Debug 除錯</li>
+                        <li>程式碼重構</li>
+                        <li>生成測試</li>
+                        <li>程式碼解釋</li>
+                        <li>專案建置</li>
+                    </ul>
+                </div>
+                <div class="concept-card">
+                    <h3>📝 回家作業</h3>
+                    <ul>
+                        <li>用 Claude 生成一個完整程式</li>
+                        <li>為現有程式碼生成測試</li>
+                        <li>重構一個舊程式</li>
+                        <li>Debug 一個錯誤</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="box success" style="margin-top: 30px;">
+                <strong>下一單元：</strong>Part 6 - Shell 整合實作
+            </div>
+        </div>
+    </div>
+
+    <div class="indicators"></div>
+    <script>
+        let currentSlide = 0; const slides = document.querySelectorAll('.slide'); const totalSlides = slides.length;
+        function createIndicators() { const c = document.querySelector('.indicators'); for (let i = 0; i < totalSlides; i++) { const d = document.createElement('div'); d.className = 'dot' + (i === 0 ? ' active' : ''); d.onclick = () => goToSlide(i); c.appendChild(d); } }
+        function updateSlide() { slides.forEach((s, i) => s.classList.toggle('active', i === currentSlide)); document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === currentSlide)); }
+        function nextSlide() { currentSlide = (currentSlide + 1) % totalSlides; updateSlide(); }
+        function prevSlide() { currentSlide = (currentSlide - 1 + totalSlides) % totalSlides; updateSlide(); }
+        function goToSlide(n) { currentSlide = n; updateSlide(); }
+        function toggleFullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+        document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === ' ') nextSlide(); if (e.key === 'ArrowLeft') prevSlide(); if (e.key === 'f') toggleFullscreen(); });
+        createIndicators();
+    </script>
+</body>
+</html>

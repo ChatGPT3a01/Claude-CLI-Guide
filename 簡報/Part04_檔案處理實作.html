@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Part 4 - 檔案處理實作</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft JhengHei', 'Segoe UI', Arial, sans-serif; background: linear-gradient(135deg, #D97706 0%, #F59E0B 100%); min-height: 100vh; overflow: hidden; }
+        .nav-bar { position: fixed; top: 0; left: 0; right: 0; height: 60px; background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(12px); display: flex; justify-content: space-between; align-items: center; padding: 0 30px; z-index: 10000; }
+        .nav-btn { background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.4); color: white; padding: 8px 20px; border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: 600; text-decoration: none; }
+        .nav-title { font-size: 20px; font-weight: 700; color: #fff; }
+        .nav-buttons { display: flex; gap: 12px; }
+        .nav-arrow { position: fixed; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.25); color: white; width: 60px; height: 60px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.4); font-size: 24px; cursor: pointer; z-index: 9000; display: flex; align-items: center; justify-content: center; }
+        .prev-arrow { left: 30px; } .next-arrow { right: 30px; }
+        .slide { position: absolute; top: 60px; left: 0; width: 100%; height: calc(100vh - 60px); display: none; align-items: center; justify-content: center; padding: 40px; opacity: 0; transition: opacity 0.4s; }
+        .slide.active { display: flex; opacity: 1; }
+        .content-card { background: rgba(255, 255, 255, 0.98); border-radius: 24px; padding: 50px; max-width: 1200px; width: 95%; max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); }
+        h1 { color: #D97706; font-size: 48px; margin-bottom: 20px; text-align: center; }
+        h2 { color: #B45309; font-size: 32px; margin-bottom: 25px; border-bottom: 3px solid #D97706; padding-bottom: 10px; }
+        h3 { color: #D97706; font-size: 22px; margin: 20px 0 12px 0; }
+        p, li { font-size: 18px; line-height: 1.8; color: #444; margin-bottom: 10px; }
+        .highlight { background: linear-gradient(120deg, #D97706, #F59E0B); padding: 3px 10px; border-radius: 5px; color: white; font-weight: bold; }
+        .box { padding: 20px; border-radius: 12px; margin: 20px 0; border-left: 5px solid; }
+        .info { background: #FEF3C7; border-color: #D97706; }
+        .success { background: #D1FAE5; border-color: #10B981; }
+        .demo-box { background: #1e1e1e; color: #d4d4d4; padding: 20px; border-radius: 12px; margin: 15px 0; font-family: 'Consolas', monospace; font-size: 15px; white-space: pre-wrap; }
+        .demo-label { color: #FBBF24; font-weight: bold; margin-bottom: 10px; display: block; }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .concept-card { background: #FEF3C7; padding: 20px; border-radius: 15px; border: 2px solid #D97706; }
+        .emoji-large { font-size: 60px; margin-bottom: 15px; }
+        .center { text-align: center; }
+        .step-box { background: linear-gradient(135deg, #D97706, #F59E0B); color: white; padding: 15px 25px; border-radius: 12px; margin: 15px 0; font-size: 20px; font-weight: bold; }
+        .indicators { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 4000; background: rgba(0,0,0,0.3); padding: 10px 20px; border-radius: 30px; }
+        .dot { width: 12px; height: 12px; background: rgba(255,255,255,0.4); border-radius: 50%; cursor: pointer; }
+        .dot.active { background: #FBBF24; transform: scale(1.3); }
+        @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="nav-bar">
+        <a href="index.html" class="nav-btn">← 返回首頁</a>
+        <div class="nav-title">Part 4 - 檔案處理實作</div>
+        <div class="nav-buttons">
+            <a href="https://www.facebook.com/groups/2754139931432955" target="_blank" class="nav-btn">FB 社團</a>
+            <a href="https://www.youtube.com/@Liang-yt02" target="_blank" class="nav-btn">YouTube</a>
+            <button class="nav-btn" onclick="toggleFullscreen()">全螢幕</button>
+        </div>
+    </div>
+    <button class="nav-arrow prev-arrow" onclick="prevSlide()">❮</button>
+    <button class="nav-arrow next-arrow" onclick="nextSlide()">❯</button>
+
+    <div class="slide active">
+        <div class="content-card center">
+            <div class="emoji-large">📁</div>
+            <h1>檔案處理實作</h1>
+            <p style="font-size: 24px; color: #666;">Part 4：用 Claude CLI 處理檔案</p>
+            <div style="margin-top: 30px; display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+                <span class="highlight">讀取檔案</span>
+                <span class="highlight">建立檔案</span>
+                <span class="highlight">修改內容</span>
+                <span class="highlight">批次處理</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>📖 實作：讀取檔案</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 直接提及檔名</span>claude
+> 請讀取 package.json 並告訴我這個專案用了哪些套件</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 使用管道</span>cat README.md | claude "摘要這份文件"</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 重導向輸入</span>claude "分析這段程式碼" < app.js</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>✏️ 實作：建立新檔案</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 在對話中建立</span>> 請建立一個 hello.py，內容是印出 Hello World
+
+🤖 我會建立 hello.py：
+```python
+print("Hello World")
+```
+確認要建立嗎？(y/n)</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 使用輸出重導向</span>claude "寫一個 Python 九九乘法表程式" > multiply.py</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🔧 實作：修改現有檔案</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 修改請求</span>> 請修改 config.json，把 port 從 3000 改成 8080
+
+🤖 我會修改 config.json：
+- 修改前：{"port": 3000, ...}
+- 修改後：{"port": 8080, ...}
+確認要執行嗎？(y/n)</div>
+            <div class="box info">
+                <strong>💡 安全機制：</strong>Claude 會顯示變更內容並要求確認，避免誤操作
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>📊 實作：分析多個檔案</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 分析整個資料夾</span>> 請分析 src 資料夾中所有的 .js 檔案，告訴我程式架構</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 比較兩個檔案</span>> 請比較 old_config.json 和 new_config.json 的差異</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 找特定內容</span>> 請在專案中找出所有使用 console.log 的地方</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>🔄 實作：格式轉換</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ JSON 轉 YAML</span>> 請把 config.json 轉換成 config.yaml</div>
+            <div class="demo-box"><span class="demo-label">🖥️ CSV 轉 JSON</span>cat data.csv | claude "轉換成 JSON 格式" > data.json</div>
+            <div class="demo-box"><span class="demo-label">🖥️ Markdown 轉 HTML</span>> 請把 README.md 轉換成 HTML 格式</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>📝 實作：文件生成</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 生成 README</span>> 請根據專案結構生成 README.md</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 生成註解</span>> 請為 utils.py 中的所有函式加上 docstring</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 生成設定檔</span>> 請建立一個 .gitignore 適合 Node.js 專案</div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card">
+            <h2>⚡ 批次檔案處理</h2>
+            <div class="demo-box"><span class="demo-label">🖥️ 批次重命名建議</span>> 請看看 images 資料夾，給我批次重命名的建議</div>
+            <div class="demo-box"><span class="demo-label">🖥️ 批次修改程式碼</span>> 請把所有 .js 檔案中的 var 改成 const</div>
+            <div class="box success">
+                <strong>💡 注意：</strong>批次操作前，Claude 會列出所有要修改的檔案讓你確認
+            </div>
+        </div>
+    </div>
+
+    <div class="slide">
+        <div class="content-card center">
+            <div class="emoji-large">🎓</div>
+            <h2>Part 4 總結</h2>
+            <div class="two-col" style="text-align: left; margin-top: 30px;">
+                <div class="concept-card">
+                    <h3>✅ 你學會了</h3>
+                    <ul>
+                        <li>讀取檔案內容</li>
+                        <li>建立新檔案</li>
+                        <li>修改現有檔案</li>
+                        <li>分析多個檔案</li>
+                        <li>格式轉換</li>
+                        <li>批次處理</li>
+                    </ul>
+                </div>
+                <div class="concept-card">
+                    <h3>📝 回家作業</h3>
+                    <ul>
+                        <li>讓 Claude 讀取並摘要一個文件</li>
+                        <li>生成一個程式碼檔案</li>
+                        <li>修改一個設定檔</li>
+                        <li>嘗試格式轉換</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="box success" style="margin-top: 30px;">
+                <strong>下一單元：</strong>Part 5 - 程式開發實作
+            </div>
+        </div>
+    </div>
+
+    <div class="indicators"></div>
+    <script>
+        let currentSlide = 0; const slides = document.querySelectorAll('.slide'); const totalSlides = slides.length;
+        function createIndicators() { const c = document.querySelector('.indicators'); for (let i = 0; i < totalSlides; i++) { const d = document.createElement('div'); d.className = 'dot' + (i === 0 ? ' active' : ''); d.onclick = () => goToSlide(i); c.appendChild(d); } }
+        function updateSlide() { slides.forEach((s, i) => s.classList.toggle('active', i === currentSlide)); document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === currentSlide)); }
+        function nextSlide() { currentSlide = (currentSlide + 1) % totalSlides; updateSlide(); }
+        function prevSlide() { currentSlide = (currentSlide - 1 + totalSlides) % totalSlides; updateSlide(); }
+        function goToSlide(n) { currentSlide = n; updateSlide(); }
+        function toggleFullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+        document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === ' ') nextSlide(); if (e.key === 'ArrowLeft') prevSlide(); if (e.key === 'f') toggleFullscreen(); });
+        createIndicators();
+    </script>
+</body>
+</html>
